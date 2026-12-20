@@ -533,3 +533,205 @@ end)
 
 getgenv().antony={Win=Win,N=N,CH=CH,HRP=HRP,Chat=Chat,LP=LP,W=W,L=L,RS=RS,U=U,SS=SS,TS=TS,R=R}
 N("antonybydiaz","Parte 1 carregada. Rode a Parte 2.",4)
+local D=getgenv().antony
+if not D then return warn("Rode a Parte 1 primeiro!") end
+
+local Win,N,CH,HRP,Chat,LP,W,L,RS,U,SS,TS,R=D.Win,D.N,D.CH,D.HRP,D.Chat,D.LP,D.W,D.L,D.RS,D.U,D.SS,D.TS,D.R
+
+local T2=Win:CreateTab("Zoeira",4483362458)
+T2:CreateSection("Músicas / Memes / Jogos")
+
+local Msc=nil local Vol=2 local Loop=true
+local Tracks={
+    ["Nenhum"]=0,
+    ["Meme - Taco"]=9046858634,
+    ["Meme - Rickroll"]=5153034934,
+    ["Meme - Bass"]=1837841026,
+    ["Meme - Bruh"]=2750677752,
+    ["Jogo - Suspense"]=6792363199,
+    ["Jogo - Synth"]=142376088,
+    ["Jogo - Undertale"]=7070908631,
+    ["Piano"]=1848354536
+}
+local TrList={} for k,_ in pairs(Tracks) do table.insert(TrList,k) end table.sort(TrList)
+
+local function StopM()
+    if Msc then pcall(function() Msc:Stop(); Msc:Destroy() end); Msc=nil end
+end
+
+local function PlayM(id,label)
+    StopM()
+    if not id or id<=0 then return N("Música","Parada.") end
+    local s=Instance.new("Sound")
+    s.Name="antony_Music"; s.SoundId="rbxassetid://"..tostring(id); s.Volume=Vol; s.Looped=Loop; s.Parent=SS
+    Msc=s
+    if not pcall(function() SS:PlayLocalSound(s) end) then pcall(function() s:Play() end) end
+    N("Música","Tocando: "..tostring(label or id))
+end
+
+T2:CreateDropdown({Name="Escolher Música",Options=TrList,CurrentOption={"Nenhum"},MultipleOptions=false,Callback=function(o)
+    local k=type(o)=="table" and o[1] or o; local id=Tracks[k]; if id then PlayM(id,k) end
+end})
+
+local CustomM=""
+T2:CreateInput({Name="ID Personalizado",PlaceholderText="ID numérico",RemoveTextAfterFocusLost=false,Callback=function(t) CustomM=t end})
+T2:CreateButton({Name="Tocar ID",Callback=function()
+    local id=tonumber(CustomM); if not id then return N("Música","ID inválido.") end
+    PlayM(id,"Custom "..id)
+end})
+
+T2:CreateSlider({Name="Volume",Range={0,10},Increment=0.5,Suffix="",CurrentValue=2,Callback=function(v) Vol=v; if Msc then Msc.Volume=v end end})
+T2:CreateToggle({Name="Loop",CurrentValue=true,Callback=function(s) Loop=s; if Msc then Msc.Looped=s end end})
+T2:CreateButton({Name="Parar Música",Callback=function() StopM(); N("Música","Parada.") end})
+
+T2:CreateButton({Name="Tentar Áudio Global",Callback=function()
+    local id=tonumber(CustomM); if not id then return N("Global","Coloque ID primeiro.") end
+    local ok=false
+    for _,o in ipairs(R:GetDescendants()) do
+        if o:IsA("RemoteEvent") then
+            local n=o.Name:lower()
+            if n:find("radio") or n:find("music") or n:find("sound") or n:find("boombox") then
+                pcall(function() o:FireServer(id) end); ok=true; break
+            end
+        end
+    end
+    N("Global",ok and "Enviado pelos remotes." or "Sem remote; use rádio do jogo.")
+end})
+
+T2:CreateSection("Letreiro na Cabeça")
+local HG=false local HT="antonybydiaz" local HB=nil local HL=nil
+
+local function UpdHB()
+    local h=CH() and CH():FindFirstChild("Head")
+    if not h then return end
+    if not HG then
+        if HB then pcall(function() HB:Destroy() end); HB=nil; HL=nil end
+        return
+    end
+    if not HB or HB.Parent~=h then
+        if HB then pcall(function() HB:Destroy() end) end
+        HB=Instance.new("BillboardGui")
+        HB.Name="antony_HB"; HB.Size=UDim2.new(0,260,0,70); HB.StudsOffset=Vector3.new(0,3,0); HB.AlwaysOnTop=true; HB.Parent=h
+        HL=Instance.new("TextLabel")
+        HL.Size=UDim2.new(1,0,1,0); HL.BackgroundTransparency=0.35; HL.BackgroundColor3=Color3.new(0,0,0)
+        HL.TextColor3=Color3.fromRGB(0,255,255); HL.TextScaled=true; HL.Font=Enum.Font.GothamBlack; HL.Text=HT; HL.Parent=HB
+    elseif HL then HL.Text=HT end
+end
+
+T2:CreateToggle({Name="Ativar Letreiro",CurrentValue=false,Callback=function(s) HG=s; UpdHB() end})
+T2:CreateInput({Name="Texto Letreiro",PlaceholderText="Texto...",RemoveTextAfterFocusLost=false,Callback=function(t) HT=(t~="" and t or "antonybydiaz"); UpdHB() end})
+
+local GT=""
+T2:CreateInput({Name="Texto Global Chat",PlaceholderText="Ex: antonybydiaz!",RemoveTextAfterFocusLost=false,Callback=function(t) GT=t end})
+T2:CreateButton({Name="Enviar no Chat Global",Callback=function()
+    if GT=="" then return N("Chat","Digite texto.") end
+    Chat(GT)
+end})
+
+local T3=Win:CreateTab("Movimento",4483362458)
+local Spd=16 local Jmp=50 local FlyOn=false local NoClip=false local InfJmp=false
+
+local function ApplyStats()
+    local hum=CH() and CH():FindFirstChildOfClass("Humanoid")
+    if hum then hum.WalkSpeed=Spd; hum.UseJumpPower=true; hum.JumpPower=Jmp end
+end
+
+LP.CharacterAdded:Connect(function()
+    task.wait(1); ApplyStats()
+    if HG then task.wait(0.5); UpdHB() end
+end)
+
+RS.Heartbeat:Connect(function()
+    local hum=CH() and CH():FindFirstChildOfClass("Humanoid")
+    if hum then
+        if hum.WalkSpeed~=Spd then hum.WalkSpeed=Spd end
+        if hum.UseJumpPower and hum.JumpPower~=Jmp then hum.JumpPower=Jmp end
+    end
+end)
+
+T3:CreateSlider({Name="WalkSpeed",Range={16,250},Increment=1,Suffix="",CurrentValue=16,Callback=function(v) Spd=v; ApplyStats() end})
+T3:CreateSlider({Name="JumpPower",Range={50,300},Increment=1,Suffix="",CurrentValue=50,Callback=function(v) Jmp=v; ApplyStats() end})
+
+local FBV,FlyingBG,FConn
+local function StopFly()
+    local hum=CH() and CH():FindFirstChildOfClass("Humanoid")
+    if hum then hum.PlatformStand=false end
+    if FConn then FConn:Disconnect(); FConn=nil end
+    if FBV then FBV:Destroy(); FBV=nil end
+    if FlyingBG then FlyingBG:Destroy(); FlyingBG=nil end
+end
+
+local function StartFly()
+    local c=CH(); local h=c and c:FindFirstChild("HumanoidRootPart"); local hum=c and c:FindFirstChildOfClass("Humanoid")
+    if not h or not hum then return end
+    hum.PlatformStand=true
+    FBV=Instance.new("BodyVelocity"); FBV.MaxForce=Vector3.new(math.huge,math.huge,math.huge); FBV.Velocity=Vector3.new(0,0,0); FBV.Parent=h
+    FlyingBG=Instance.new("BodyGyro"); FlyingBG.MaxTorque=Vector3.new(math.huge,math.huge,math.huge); FlyingBG.P=10000; FlyingBG.CFrame=h.CFrame; FlyingBG.Parent=h
+    FConn=RS.RenderStepped:Connect(function()
+        local cam=W.CurrentCamera; if not cam then return end
+        local m=Vector3.new(0,0,0)
+        if U:IsKeyDown(Enum.KeyCode.W) then m+=cam.CFrame.LookVector end
+        if U:IsKeyDown(Enum.KeyCode.S) then m-=cam.CFrame.LookVector end
+        if U:IsKeyDown(Enum.KeyCode.A) then m-=cam.CFrame.RightVector end
+        if U:IsKeyDown(Enum.KeyCode.D) then m+=cam.CFrame.RightVector end
+        if U:IsKeyDown(Enum.KeyCode.Space) then m+=Vector3.new(0,1,0) end
+        if U:IsKeyDown(Enum.KeyCode.LeftShift) then m-=Vector3.new(0,1,0) end
+        if hum.MoveDirection.Magnitude>0 then m+=(cam.CFrame.LookVector*hum.MoveDirection.Z)+(cam.CFrame.RightVector*hum.MoveDirection.X) end
+        if FBV and FlyingBG then FBV.Velocity=m*(Spd+20); FlyingBG.CFrame=cam.CFrame end
+    end)
+end
+
+T3:CreateToggle({Name="Fly (Voo)",CurrentValue=false,Callback=function(s) FlyOn=s; if s then StartFly() else StopFly() end end})
+
+local NCConn
+T3:CreateToggle({Name="Noclip",CurrentValue=false,Callback=function(s)
+    NoClip=s
+    if s then
+        if not NCConn then
+            NCConn=RS.Stepped:Connect(function()
+                if not NoClip then return end
+                local c=CH(); if c then for _,v in ipairs(c:GetDescendants()) do if v:IsA("BasePart") then v.CanCollide=false end end end
+            end)
+        end
+    else
+        if NCConn then NCConn:Disconnect(); NCConn=nil end
+        local c=CH(); if c then for _,v in ipairs(c:GetDescendants()) do if v:IsA("BasePart") then v.CanCollide=true end end end
+    end
+end})
+
+U.JumpRequest:Connect(function()
+    if InfJmp then
+        local hum=CH() and CH():FindFirstChildOfClass("Humanoid")
+        if hum then hum:ChangeState(Enum.HumanoidStateType.Jumping) end
+    end
+end)
+T3:CreateToggle({Name="Pulo Infinito",CurrentValue=false,Callback=function(s) InfJmp=s end})
+
+local T4=Win:CreateTab("Visual",4483362458)
+local Cam=W.CurrentCamera
+local DefFOV=Cam and Cam.FieldOfView or 70
+local FOVv=DefFOV
+
+RS.Heartbeat:Connect(function()
+    local c=W.CurrentCamera
+    if c and math.abs(c.FieldOfView-FOVv)>0.5 then c.FieldOfView=FOVv end
+end)
+
+T4:CreateSlider({Name="FOV",Range={40,240},Increment=1,Suffix="°",CurrentValue=DefFOV,Callback=function(v)
+    FOVv=v; local c=W.CurrentCamera; if c then c.FieldOfView=v end
+end})
+T4:CreateButton({Name="Resetar FOV",Callback=function() FOVv=DefFOV; local c=W.CurrentCamera; if c then c.FieldOfView=DefFOV end; N("Visual","FOV resetado.") end})
+
+local FBS=nil local FOn=false
+T4:CreateToggle({Name="Fullbright",CurrentValue=false,Callback=function(s)
+    FOn=s
+    if s then
+        if not FBS then FBS={Brightness=L.Brightness,ClockTime=L.ClockTime,Ambient=L.Ambient,OutdoorAmbient=L.OutdoorAmbient,FogEnd=L.FogEnd,GlobalShadows=L.GlobalShadows} end
+        L.Brightness=3; L.ClockTime=14; L.Ambient=Color3.fromRGB(175,175,175); L.OutdoorAmbient=Color3.fromRGB(175,175,175); L.FogEnd=100000; L.GlobalShadows=false
+    elseif FBS then
+        for k,v in pairs(FBS) do pcall(function() L[k]=v end) end; FBS=nil
+    end
+end})
+T4:CreateToggle({Name="Sem Sombras",CurrentValue=false,Callback=function(s) pcall(function() L.GlobalShadows=not s end) end})
+
+N("antonybydiaz","Parte 2 carregada! Script 100% pronto.",5)
